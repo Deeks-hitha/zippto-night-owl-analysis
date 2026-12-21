@@ -59,6 +59,11 @@ df, ref, audit, stores, cost_sheet, answers, exp_summary, exp_weekly = load_data
 
 st.title("Zippto Night Owl — Unit Economics & Experiment Dashboard")
 st.caption("Post-launch window: since 28 Sep 2026 00:00 IST | Cleaned delivered orders")
+st.info(
+    "**Executive Verdict:** Pause blanket night free-delivery. Night orders are **-Rs 21.52/order** vs. **+Rs 97.17** day "
+    "(Hyderabad worst at **-Rs 52.14/night order**). Free delivery lifted night orders/user **+14.85%**, but margin before "
+    "store cost dropped **-30.96%** and Week 8 lift decayed to **-0.03%**."
+)
 
 # Sidebar filters
 cities = sorted(df["city_clean"].dropna().unique().tolist())
@@ -108,7 +113,7 @@ cm_per_order = cm_total / orders_cnt if orders_cnt else 0.0
 
 c1, c2, c3, c4, c5, c6 = st.columns(6)
 c1.metric("Orders", f"{orders_cnt:,}")
-c2.metric("GMV (Rs)", f"{gmv_total:,.0f}")
+c2.metric("GMV", f"Rs {gmv_total / 1e7:,.2f} Cr")
 c3.metric("AOV (Rs)", f"{aov:,.2f}")
 c4.metric("Margin / Order", f"Rs {cm_per_order:,.2f}")
 c5.metric("Night Repeat %", f"{repeat_rate:.2f}%")
@@ -131,7 +136,7 @@ with tab1:
             cm_before_store=("cm_before_store", "sum"),
         )
     )
-    st.dataframe(city_tbl.round(2), use_container_width=True)
+    st.dataframe(city_tbl.round(2), width="stretch")
 
     st.subheader("Hourly Orders & Margin Before Store Cost")
     hourly = d_df.groupby("hour_ist", as_index=False).agg(orders=("order_id", "count"), cm_before_store=("cm_before_store", "mean"))
@@ -141,13 +146,13 @@ with tab1:
     st.caption(f"Refunded GMV in selection: Rs {f_ref['gmv'].abs().sum():,.2f} | Allocated night store cost: Rs {night_store_cost_total:,.2f}")
 
 with tab2:
-    st.dataframe(answers, use_container_width=True)
+    st.dataframe(answers, width="stretch")
 
 with tab3:
     st.subheader("Experiment Summary (Intent-to-Treat)")
-    st.dataframe(exp_summary, use_container_width=True)
+    st.dataframe(exp_summary, width="stretch")
     st.subheader("Weekly Night Orders / User Lift (%)")
     st.line_chart(exp_weekly.set_index("week_since_launch")["lift_pct"])
 
 with tab4:
-    st.dataframe(audit, use_container_width=True)
+    st.dataframe(audit, width="stretch")
