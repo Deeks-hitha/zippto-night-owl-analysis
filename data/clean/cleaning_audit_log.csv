@@ -1,0 +1,5 @@
+step,rows_before,rows_after,rows_removed,note
+Exact duplicate rows (non-refund),330121,329030,1091,Removed 1091 exact duplicates
+Duplicate order_id rows (non-refund),329030,326542,2488,Removed 2488 duplicate order_ids
+Remove test orders (is_test=True),326542,325642,900,Excluded test accounts/orders
+Keep DELIVERED orders only,325642,316981,8661,Excluded non-delivered statuses
