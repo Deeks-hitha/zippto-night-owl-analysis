@@ -6,6 +6,23 @@ import streamlit as st
 
 st.set_page_config(page_title="Zippto Night Owl Dashboard", layout="wide")
 
+st.markdown(
+    """
+    <style>
+        .block-container { padding-top: 1.5rem; padding-bottom: 2rem; }
+        div[data-testid="stMetric"] {
+            background-color: #ffffff;
+            border: 1px solid #e6e8ec;
+            border-radius: 10px;
+            padding: 12px 14px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        section[data-testid="stSidebar"] { border-right: 1px solid #e6e8ec; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
 CLEAN_DIR = ROOT / "data" / "clean"
@@ -65,16 +82,24 @@ st.info(
     "store cost dropped **-30.96%** and Week 8 lift decayed to **-0.03%**."
 )
 
-# Sidebar filters
+# Sidebar filters + Reset Filters button
 cities = sorted(df["city_clean"].dropna().unique().tolist())
 bands = ["Night (00-04 IST)", "Day (04-24 IST)"]
 weeks = sorted(df["week_num"].dropna().unique().tolist())
 groups = sorted(df["experiment_group"].dropna().unique().tolist())
 
-sel_cities = st.sidebar.multiselect("City", cities, default=cities)
-sel_bands = st.sidebar.multiselect("Hour Band", bands, default=bands)
-sel_weeks = st.sidebar.multiselect("Week", weeks, default=weeks)
-sel_groups = st.sidebar.multiselect("Experiment Group", groups, default=groups)
+st.sidebar.header("Filters")
+if st.sidebar.button("Reset Filters", width="stretch"):
+    st.session_state["sel_cities"] = cities
+    st.session_state["sel_bands"] = bands
+    st.session_state["sel_weeks"] = weeks
+    st.session_state["sel_groups"] = groups
+    st.rerun()
+
+sel_cities = st.sidebar.multiselect("City", cities, default=cities, key="sel_cities")
+sel_bands = st.sidebar.multiselect("Hour Band", bands, default=bands, key="sel_bands")
+sel_weeks = st.sidebar.multiselect("Week", weeks, default=weeks, key="sel_weeks")
+sel_groups = st.sidebar.multiselect("Experiment Group", groups, default=groups, key="sel_groups")
 
 f_df = df[
     df["city_clean"].isin(sel_cities)
@@ -136,7 +161,15 @@ with tab1:
             cm_before_store=("cm_before_store", "sum"),
         )
     )
-    st.dataframe(city_tbl.round(2), width="stretch")
+    city_tbl_rounded = city_tbl.round(2)
+    st.dataframe(city_tbl_rounded, width="stretch")
+
+    st.download_button(
+        label="Download Filtered Drill-Down CSV",
+        data=city_tbl_rounded.to_csv(index=False).encode("utf-8"),
+        file_name="zippto_city_drilldown_filtered.csv",
+        mime="text/csv",
+    )
 
     st.subheader("Hourly Orders & Margin Before Store Cost")
     hourly = d_df.groupby("hour_ist", as_index=False).agg(orders=("order_id", "count"), cm_before_store=("cm_before_store", "mean"))
