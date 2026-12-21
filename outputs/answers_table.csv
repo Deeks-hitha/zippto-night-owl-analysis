@@ -1,0 +1,13 @@
+q,answer,query
+1,"316,981",COUNT(*) FROM delivered_orders_clean
+2,"Bengaluru: 32,115,536.38; Mumbai: 29,155,097.27; Gurugram: 17,009,850.14; Hyderabad: 16,810,593.12",SUM(gmv) - ABS(SUM(refund)) GROUP BY city_clean (>= launch)
+3,16.89%,AVG(is_night::int)*100 FROM delivered_launch
+4,"Night 475.08, Day 575.30",AVG(gmv) GROUP BY is_night (>= launch)
+5,"Night 80.31%, Day 66.58%",AVG((delivered_minutes<=promised_minutes)::int)*100 GROUP BY is_night
+6,"Night Rs -21.52, Day Rs 97.17",(net_rev - rider - pkg - store_nights_cost) / orders
+7,Hyderabad (Rs -52.14/night order),MIN(city_night_cm_per_order) incl. zero-order store-nights
+8,85.72%,AVG((night_orders>=2)::int)*100 FROM night_customers
+9,"Night 3.75%, Day 1.67%",refund_gmv / order_gmv * 100 GROUP BY is_night
+10,"3,579",exact_dups + order_id_dups (non-refund)
+11,"102,224",COUNT(*) WHERE source_system='legacy_pos' OR created_at LIKE '%Z'
+12,"Free 0.7467, Ctrl 0.6501, Lift 14.85%",night_orders / assigned_users BY experiment_group
