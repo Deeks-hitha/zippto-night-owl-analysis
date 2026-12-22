@@ -14,7 +14,7 @@ st.markdown(
             background-color: #ffffff;
             border: 1px solid #e6e8ec;
             border-radius: 10px;
-            padding: 12px 14px;
+            padding: 10px 10px;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
         }
         section[data-testid="stSidebar"] { border-right: 1px solid #e6e8ec; }
@@ -138,7 +138,7 @@ cm_per_order = cm_total / orders_cnt if orders_cnt else 0.0
 
 c1, c2, c3, c4, c5, c6 = st.columns(6)
 c1.metric("Orders", f"{orders_cnt:,}")
-c2.metric("GMV", f"Rs {gmv_total / 1e7:,.2f} Cr")
+c2.metric("GMV", f"₹{gmv_total / 1e7:.2f}Cr", help=f"Exact GMV: Rs {gmv_total:,.2f}")
 c3.metric("AOV (Rs)", f"{aov:,.2f}")
 c4.metric("Margin / Order", f"Rs {cm_per_order:,.2f}")
 c5.metric("Night Repeat %", f"{repeat_rate:.2f}%")
