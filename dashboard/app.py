@@ -11,10 +11,13 @@ st.set_page_config(
     layout="wide",
 )
 
-# Consistent navy/blue analytical palette + softer sidebar filter chips
+# Consistent navy/blue analytical palette + aggressive override for red filter chips & active tabs
 st.markdown(
     """
     <style>
+        :root {
+            --primary-color: #24478F;
+        }
         .block-container { padding-top: 1.3rem; padding-bottom: 4.5rem; }
         h1, h2, h3 { color: #0f172a; letter-spacing: -0.01em; }
         div[data-testid="stMetric"] {
@@ -41,24 +44,35 @@ st.markdown(
             border-right: 1px solid #e2e8f0;
             background-color: #f8fafc;
         }
-        /* Soften multiselect pills across BaseWeb & Streamlit versions */
-        span[data-baseweb="tag"],
-        div[data-testid="stMultiSelect"] span[data-baseweb="tag"],
+        /* Replace Streamlit/BaseWeb red multiselect tags with calm slate-blue */
+        section[data-testid="stSidebar"] span[data-baseweb="tag"],
+        section[data-testid="stSidebar"] div[data-baseweb="tag"],
         div[data-testid="stMultiSelect"] [data-baseweb="tag"] {
-            background-color: #f3e8ec !important;
-            color: #6b2d3e !important;
-            border: 1px solid #dec6cf !important;
+            background-color: #dbeafe !important;
+            color: #1e3a8a !important;
+            border: 1px solid #93c5fd !important;
             font-weight: 500 !important;
         }
-        span[data-baseweb="tag"] svg,
-        div[data-testid="stMultiSelect"] span[data-baseweb="tag"] svg {
-            fill: #1e40af !important;
-            color: #1e40af !important;
+        section[data-testid="stSidebar"] span[data-baseweb="tag"] *,
+        div[data-testid="stMultiSelect"] [data-baseweb="tag"] * {
+            color: #1e3a8a !important;
+            fill: #1e3a8a !important;
+        }
+        /* Consistent tab styling (no red highlight) */
+        button[data-baseweb="tab"] {
+            color: #475569 !important;
+            font-weight: 600 !important;
+        }
+        button[data-baseweb="tab"][aria-selected="true"] {
+            color: #24478F !important;
+        }
+        div[data-baseweb="tab-highlight"] {
+            background-color: #24478F !important;
         }
         .verdict-card {
             background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%);
             border: 1px solid #dbeafe;
-            border-left: 5px solid #1d4ed8;
+            border-left: 5px solid #24478F;
             border-radius: 10px;
             padding: 14px 18px;
             margin: 0.35rem 0 1.1rem 0;
@@ -76,7 +90,7 @@ st.markdown(
             margin-top: 10px;
         }
         .pill-neg {
-            background: #fee2e2;
+            background: #FEE2E2;
             color: #991b1b;
             padding: 4px 10px;
             border-radius: 999px;
@@ -84,7 +98,7 @@ st.markdown(
             font-weight: 600;
         }
         .pill-pos {
-            background: #dcfce7;
+            background: #DCFCE7;
             color: #166534;
             padding: 4px 10px;
             border-radius: 999px;
@@ -100,13 +114,13 @@ st.markdown(
             font-weight: 600;
         }
         .insight-box {
-            background-color: #f8fafc;
+            background-color: #F8FAFC;
             border: 1px solid #e2e8f0;
-            border-left: 4px solid #0284c7;
+            border-left: 4px solid #24478F;
             border-radius: 8px;
             padding: 12px 16px;
-            margin-top: 12px;
-            margin-bottom: 24px;
+            margin-top: 14px;
+            margin-bottom: 28px;
             font-size: 0.92rem;
             color: #1e293b;
         }
@@ -125,6 +139,36 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
 CLEAN_DIR = ROOT / "data" / "clean"
 OUT_DIR = ROOT / "outputs"
+
+QUESTION_LABELS = {
+    1: "How many delivered orders were recorded?",
+    2: "Which city generated the highest net GMV?",
+    3: "What is the night order share?",
+    4: "What is the night vs. day AOV?",
+    5: "Which period has better on-time delivery?",
+    6: "What is the night vs. day net CM per order?",
+    7: "Which city has the weakest night unit economics?",
+    8: "What is the night repeat order rate?",
+    9: "How do night vs. day refund rates compare?",
+    10: "How many duplicate records were removed?",
+    11: "What is the free-delivery frequency lift?",
+    12: "Does Week 8 show durable novelty lift?",
+}
+
+QUESTION_NOTES = {
+    1: "Post-launch delivered volume after cleaning.",
+    2: "Net of refunds across active launch cities.",
+    3: "Share of orders placed between 00:00–03:59 IST.",
+    4: "Lower basket size at night compresses margin.",
+    5: "Higher on-time rate at night reflects lower congestion.",
+    6: "Fixed store costs flip night profitability negative.",
+    7: "Prioritize pausing blanket free delivery here first.",
+    8: "Customers with 2+ night orders in the window.",
+    9: "Higher refund drag compounds night losses.",
+    10: "Exact and order-level non-refund duplicates dropped.",
+    11: "Intent-to-treat lift in night orders per user.",
+    12: "Lift decays near zero by Week 8.",
+}
 
 
 @st.cache_data
@@ -288,7 +332,7 @@ aov_ctx = (
 )
 
 c1, c2, c3, c4, c5, c6 = st.columns(6)
-c1.metric("Orders", f"{orders_cnt:,}", f"Night: {night_share_pct:.1f}%", delta_color="off", help="Delivered post-launch orders in current filter selection.")
+c1.metric("Orders", f"{orders_cnt:,}", f"Night: {night_share_pct:.1f}%", delta_color="off", help="Delivered post-launch orders in current selection.")
 c2.metric("GMV", f"₹{gmv_total / 1e7:.2f} Cr", f"Refund: {refund_pct:.1f}%", delta_color="off", help=f"Gross Merchandise Value (exact: ₹{gmv_total:,.2f}).")
 c3.metric("AOV (₹)", f"₹{aov:,.2f}", aov_ctx, delta_color="off", help="Average Order Value = GMV / Orders (N = Night, D = Day).")
 c4.metric(
@@ -296,10 +340,10 @@ c4.metric(
     f"₹{cm_per_order:,.2f}",
     "Target: ≥ ₹0" if cm_per_order >= 0 else "Below ₹0",
     delta_color="normal" if cm_per_order >= 0 else "inverse",
-    help="Post-store Contribution Margin per order: includes allocated ₹2,300/store-night fixed cost when Night band is selected.",
+    help="Post-store Contribution Margin per order (includes allocated ₹2,300/store-night fixed cost when Night band is selected).",
 )
-c5.metric("Night Repeat %", f"{repeat_rate:.2f}%", "≥ 2 night orders", delta_color="off", help="Share of night customers with 2 or more night orders.")
-c6.metric("On-Time %", f"{on_time_pct:.2f}%", "≤ promised mins", delta_color="off", help="Orders delivered at or before promised delivery minutes.")
+c5.metric("Night Repeat %", f"{repeat_rate:.2f}%", "≥ 2 night orders", delta_color="off", help="Share of night customers with 2+ night orders.")
+c6.metric("On-Time %", f"{on_time_pct:.2f}%", "≤ promised mins", delta_color="off", help="Orders delivered at or before promised minutes.")
 
 tab1, tab2, tab3, tab4 = st.tabs(
     ["Overview & Drill-Down", "12 Questions", "Experiment & Novelty", "Data Quality"]
@@ -342,9 +386,9 @@ with tab1:
         if pd.isna(val):
             return ""
         if val < -1.0:
-            return "background-color: #fee2e2; color: #991b1b; font-weight: 600;"
+            return "background-color: #FEE2E2; color: #991b1b; font-weight: 600;"
         if val > 1.0:
-            return "background-color: #dcfce7; color: #166534; font-weight: 600;"
+            return "background-color: #DCFCE7; color: #166534; font-weight: 600;"
         return "background-color: #f1f5f9; color: #334155; font-weight: 500;"
 
     styled_city = (
@@ -362,8 +406,9 @@ with tab1:
     )
 
     st.dataframe(styled_city, use_container_width=True, hide_index=True)
-
-    st.caption("Table shows pre-store Contribution Margin (before ₹2,300/store-night fixed cost); top KPI shows post-store Net CM / Order.")
+    st.caption(
+        "Table shows pre-store Contribution Margin (before ₹2,300/store-night fixed cost); top KPI shows post-store Net CM / Order."
+    )
 
     with top_r:
         st.write("")
@@ -378,7 +423,7 @@ with tab1:
 
     st.markdown('<div class="section-spacer"></div>', unsafe_allow_html=True)
 
-    # City-wise CM per Order: Night vs Day (top legend + data labels + same pre-store definition as table)
+    # City-wise CM per Order: Night vs Day
     city_chart_df = city_tbl.copy()
     city_chart_df["label"] = city_chart_df["cm_per_order_pre_store"].map(lambda v: f"₹{v:,.0f}")
     city_base = alt.Chart(city_chart_df).encode(
@@ -388,7 +433,7 @@ with tab1:
             "hour_band:N",
             title="Hour Band",
             legend=alt.Legend(orient="top", direction="horizontal"),
-            scale=alt.Scale(domain=["Night (00-04 IST)", "Day (04-24 IST)"], range=["#1e3a8a", "#60a5fa"]),
+            scale=alt.Scale(domain=["Night (00-04 IST)", "Day (04-24 IST)"], range=["#24478F", "#60A5FA"]),
         ),
     )
     city_bars = city_base.mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
@@ -407,7 +452,8 @@ with tab1:
     )
     st.altair_chart(
         (city_bars + city_labels).properties(
-            height=300,
+            height=320,
+            padding={"top": 12, "bottom": 12, "left": 8, "right": 8},
             title="City-wise CM per Order: Night vs Day (Before Store Cost)",
         ),
         use_container_width=True,
@@ -415,7 +461,7 @@ with tab1:
 
     st.markdown('<div class="section-spacer"></div>', unsafe_allow_html=True)
 
-    # Hourly Orders & Margin Analysis (explicit 0..23 grid so missing/zero hours are never silently bridged)
+    # Hourly Orders & Margin Analysis
     st.subheader("Hourly Orders & Margin Before Store Cost")
     full_hours = pd.DataFrame({"hour_ist": list(range(24))})
     hourly_raw = d_df.groupby("hour_ist", as_index=False).agg(
@@ -432,7 +478,7 @@ with tab1:
     hourly["bar_color"] = np.where(
         hourly["is_missing"],
         "#e2e8f0",
-        np.where(hourly["is_peak"], "#1d4ed8", "#93c5fd"),
+        np.where(hourly["is_peak"], "#24478F", "#60A5FA"),
     )
 
     missing_hours = hourly.loc[hourly["is_missing"], "hour_ist"].tolist()
@@ -457,7 +503,6 @@ with tab1:
         st.altair_chart(orders_bar, use_container_width=True)
 
     with ch2:
-        # Break line across missing/zero hours so gaps are visually honest
         hourly_line = hourly.copy()
         hourly_line.loc[hourly_line["is_missing"], "cm_before_store"] = np.nan
         base_line = alt.Chart(hourly_line).encode(
@@ -505,20 +550,96 @@ with tab1:
     )
 
 with tab2:
-    st.subheader("12 Business Questions — Verified Answer Table")
-    st.dataframe(answers, use_container_width=True, hide_index=True)
+    st.subheader("12 Business Questions — Executive Summary")
+    q_df = answers.copy()
+    q_df["q_num"] = pd.to_numeric(q_df["q"], errors="coerce")
+    q_df["Business Question"] = q_df["q_num"].map(QUESTION_LABELS).fillna(q_df["q"].astype(str))
+    q_df["Interpretation"] = q_df["q_num"].map(QUESTION_NOTES).fillna("")
+    q_display = q_df[["q", "Business Question", "answer", "Interpretation"]].rename(
+        columns={"q": "No.", "answer": "Business Answer"}
+    )
+
+    st.dataframe(
+        q_display,
+        use_container_width=True,
+        hide_index=True,
+        height=min(480, 42 + len(q_display) * 36),
+    )
+
+    with st.expander("Technical Details — SQL Validation Queries"):
+        st.dataframe(answers[["q", "query"]], use_container_width=True, hide_index=True)
+
     st.download_button(
         "Download 12 Questions CSV",
-        data=answers.to_csv(index=False).encode("utf-8"),
-        file_name="answers_table.csv",
+        data=q_display.to_csv(index=False).encode("utf-8"),
+        file_name="business_questions_summary.csv",
         mime="text/csv",
     )
 
 with tab3:
     st.subheader("Experiment Summary (Intent-to-Treat)")
-    st.dataframe(exp_summary, use_container_width=True, hide_index=True)
+    exp_fmt = exp_summary.copy()
+
+    def fmt_exp_row(row):
+        m = str(row["metric"])
+        is_pct = "conversion" in m
+        is_inr = any(k in m for k in ["gmv", "aov", "cm"])
+        for col in ["free_delivery", "control", "diff", "ci95_low", "ci95_high"]:
+            val = row[col]
+            if pd.isna(val):
+                row[col] = "—"
+            elif is_pct:
+                row[col] = f"{val * 100:.2f}%"
+            elif is_inr:
+                row[col] = f"₹{val:,.2f}"
+            else:
+                row[col] = f"{val:.3f}"
+        p = row["p_value"]
+        row["p_value"] = f"{p:.2e}" if pd.notna(p) and p < 0.001 else (f"{p:.4f}" if pd.notna(p) else "—")
+        row["rel_lift_pct"] = f"{row['rel_lift_pct']:+.2f}%" if pd.notna(row["rel_lift_pct"]) else "—"
+        return row
+
+    exp_table = exp_fmt.apply(fmt_exp_row, axis=1).rename(
+        columns={
+            "metric": "Metric",
+            "free_delivery": "Free Delivery",
+            "control": "Control",
+            "diff": "Difference",
+            "ci95_low": "95% CI Lower",
+            "ci95_high": "95% CI Upper",
+            "p_value": "P-value",
+            "rel_lift_pct": "Relative Lift (%)",
+        }
+    )
+
+    sig_metrics = set(exp_summary.loc[exp_summary["p_value"] < 0.05, "metric"])
+
+    def style_exp_rows(row):
+        styles = [""] * len(row)
+        if row["Metric"] in sig_metrics:
+            diff_str = str(row["Difference"])
+            tone = "background-color: #FEE2E2; color: #991b1b; font-weight: 600;" if "-" in diff_str else "background-color: #DCFCE7; color: #166534; font-weight: 600;"
+            for idx, col_name in enumerate(row.index):
+                if col_name in ("Difference", "Relative Lift (%)"):
+                    styles[idx] = tone
+        return styles
+
+    st.dataframe(exp_table.style.apply(style_exp_rows, axis=1), use_container_width=True, hide_index=True)
+
+    st.markdown(
+        '<div class="insight-box">'
+        '<b>Experiment Readout:</b> Night orders/user and GMV/user rose significantly, while pre-store night CM/user '
+        'fell significantly (-30.96%). Conversion rate and night AOV showed no statistically significant lift.'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
     st.subheader("Weekly Night Orders / User Lift (%) — Novelty Decay Check")
-    wk_base = alt.Chart(exp_weekly).encode(
+    wk_df = exp_weekly.copy()
+    wk_df["lift_label"] = wk_df["lift_pct"].map(lambda v: f"{v:+.2f}%")
+    wk_df["point_color"] = np.where(wk_df["week_since_launch"] == 8, "#dc2626", "#24478F")
+
+    wk_base = alt.Chart(wk_df).encode(
         x=alt.X("week_since_launch:O", title="Week Since Launch", axis=alt.Axis(labelAngle=0)),
         y=alt.Y("lift_pct:Q", title="Orders / User Lift (%)"),
         tooltip=[
@@ -526,20 +647,23 @@ with tab3:
             alt.Tooltip("lift_pct:Q", title="Lift (%)", format=".2f"),
         ],
     )
-    wk_zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(strokeDash=[4, 4], color="#dc2626").encode(y="y:Q")
+    wk_zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(strokeDash=[4, 4], color="#94a3b8").encode(y="y:Q")
+    wk_pts = alt.Chart(wk_df).mark_point(filled=True, size=85).encode(
+        x=alt.X("week_since_launch:O"),
+        y=alt.Y("lift_pct:Q"),
+        color=alt.Color("point_color:N", scale=None),
+    )
+    wk_txt = alt.Chart(wk_df).mark_text(dy=-12, fontSize=11, fontWeight="bold", color="#0f172a").encode(
+        x=alt.X("week_since_launch:O"),
+        y=alt.Y("lift_pct:Q"),
+        text="lift_label:N",
+    )
     st.altair_chart(
-        (wk_base.mark_line(color="#1d4ed8", strokeWidth=2.5) + wk_base.mark_point(color="#1d4ed8", size=70) + wk_zero).properties(
-            height=300
-        ),
+        (wk_base.mark_line(color="#24478F", strokeWidth=2.5) + wk_pts + wk_txt + wk_zero).properties(height=310),
         use_container_width=True,
     )
-    st.markdown(
-        '<div class="insight-box">'
-        '<b>Novelty Effect Confirmed:</b> Lift spiked at <b>+36.57% in Week 1</b>, faded rapidly through Weeks 2–7, '
-        'and hit <b>-0.03% by Week 8</b>—showing free delivery did not create a durable habit.'
-        '</div>',
-        unsafe_allow_html=True,
-    )
+    st.caption("Week 8 is highlighted in red (-0.03% lift), confirming the free-delivery novelty effect faded.")
+
     st.download_button(
         "Download Weekly Experiment CSV",
         data=exp_weekly.to_csv(index=False).encode("utf-8"),
@@ -548,11 +672,59 @@ with tab3:
     )
 
 with tab4:
-    st.subheader("Cleaning Audit Log (Before & After)")
-    st.dataframe(audit, use_container_width=True, hide_index=True)
+    st.subheader("Data Quality & Cleaning Audit")
+    init_rows = int(audit["rows_before"].iloc[0]) if len(audit) else len(df)
+    final_rows = int(audit["rows_after"].iloc[-1]) if len(audit) else len(df)
+    dup_rows = int(audit.loc[audit["step"].str.contains("duplicate", case=False, na=False), "rows_removed"].sum())
+    test_rows = int(audit.loc[audit["step"].str.contains("test", case=False, na=False), "rows_removed"].sum())
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Initial Records", f"{init_rows:,}")
+    k2.metric("Final Delivered Records", f"{final_rows:,}")
+    k3.metric("Duplicate Rows Removed", f"{dup_rows:,}")
+    k4.metric("Test Orders Excluded", f"{test_rows:,}")
+
+    audit_disp = audit.rename(
+        columns={
+            "step": "Cleaning Step",
+            "rows_before": "Rows Before",
+            "rows_after": "Rows After",
+            "rows_removed": "Rows Removed",
+            "note": "Description",
+        }
+    )
+    st.dataframe(
+        audit_disp.style.format(
+            {
+                "Rows Before": "{:,.0f}",
+                "Rows After": "{:,.0f}",
+                "Rows Removed": "{:,.0f}",
+            }
+        ),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    funnel_chart = (
+        alt.Chart(audit_disp)
+        .mark_bar(cornerRadiusEnd=4, color="#24478F")
+        .encode(
+            y=alt.Y("Cleaning Step:N", sort=None, title=None),
+            x=alt.X("Rows After:Q", title="Remaining Records", axis=alt.Axis(format=",")),
+            tooltip=[
+                alt.Tooltip("Cleaning Step:N"),
+                alt.Tooltip("Rows Before:Q", format=","),
+                alt.Tooltip("Rows After:Q", format=","),
+                alt.Tooltip("Rows Removed:Q", format=","),
+            ],
+        )
+        .properties(height=190, title="Record Retention Funnel Across Cleaning Steps")
+    )
+    st.altair_chart(funnel_chart, use_container_width=True)
+
     st.download_button(
         "Download Audit Log CSV",
-        data=audit.to_csv(index=False).encode("utf-8"),
-        file_name="cleaning_audit_log.csv",
+        data=audit_disp.to_csv(index=False).encode("utf-8"),
+        file_name="cleaning_audit_log_formatted.csv",
         mime="text/csv",
     )
