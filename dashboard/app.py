@@ -44,19 +44,29 @@ st.markdown(
             border-right: 1px solid #e2e8f0;
             background-color: #f8fafc;
         }
-        /* Replace Streamlit/BaseWeb red multiselect tags with calm slate-blue */
-        section[data-testid="stSidebar"] span[data-baseweb="tag"],
-        section[data-testid="stSidebar"] div[data-baseweb="tag"],
+        /* Force calm slate-blue sidebar multiselect chips (overrides theme red) */
+        section[data-testid="stSidebar"] [data-testid="stMultiSelect"] span[data-baseweb="tag"],
+        section[data-testid="stSidebar"] [data-baseweb="tag"],
+        section[data-testid="stSidebar"] div[data-baseweb="select"] span[class*="tag"],
         div[data-testid="stMultiSelect"] [data-baseweb="tag"] {
             background-color: #dbeafe !important;
+            background: #dbeafe !important;
             color: #1e3a8a !important;
             border: 1px solid #93c5fd !important;
+            border-radius: 6px !important;
             font-weight: 500 !important;
         }
-        section[data-testid="stSidebar"] span[data-baseweb="tag"] *,
-        div[data-testid="stMultiSelect"] [data-baseweb="tag"] * {
+        section[data-testid="stSidebar"] [data-testid="stMultiSelect"] span[data-baseweb="tag"] span,
+        section[data-testid="stSidebar"] [data-baseweb="tag"] span,
+        section[data-testid="stSidebar"] [data-baseweb="tag"] svg,
+        div[data-testid="stMultiSelect"] [data-baseweb="tag"] svg {
             color: #1e3a8a !important;
             fill: #1e3a8a !important;
+        }
+        section[data-testid="stSidebar"] [data-baseweb="tag"]:hover,
+        div[data-testid="stMultiSelect"] [data-baseweb="tag"]:hover {
+            background-color: #bfdbfe !important;
+            border-color: #60a5fa !important;
         }
         /* Consistent tab styling (no red highlight) */
         button[data-baseweb="tab"] {
