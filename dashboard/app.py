@@ -44,10 +44,10 @@ st.markdown(
         /* Soften multiselect pills across BaseWeb & Streamlit versions */
         span[data-baseweb="tag"],
         div[data-testid="stMultiSelect"] span[data-baseweb="tag"],
-        div[data-baseweb="select"] span[data-baseweb="tag"] {
-            background-color: #dbeafe !important;
-            color: #1e3a8a !important;
-            border: 1px solid #bfdbfe !important;
+        div[data-testid="stMultiSelect"] [data-baseweb="tag"] {
+            background-color: #f3e8ec !important;
+            color: #6b2d3e !important;
+            border: 1px solid #dec6cf !important;
             font-weight: 500 !important;
         }
         span[data-baseweb="tag"] svg,
@@ -110,7 +110,7 @@ st.markdown(
             font-size: 0.92rem;
             color: #1e293b;
         }
-        .section-spacer { height: 22px; }
+        .section-spacer { height: 28px; }
         .freshness-bar {
             font-size: 0.83rem;
             color: #475569;
@@ -282,24 +282,24 @@ refund_pct = (refund_gmv / gmv_total * 100) if gmv_total else 0.0
 night_aov = f_df.loc[f_df["is_night"], "gmv"].mean() if f_df["is_night"].any() else np.nan
 day_aov = f_df.loc[~f_df["is_night"], "gmv"].mean() if (~f_df["is_night"]).any() else np.nan
 aov_ctx = (
-    f"Night ₹{night_aov:.0f} vs Day ₹{day_aov:.0f}"
+    f"N: ₹{night_aov:.0f} | D: ₹{day_aov:.0f}"
     if (not np.isnan(night_aov) and not np.isnan(day_aov))
     else f"Refund {refund_pct:.1f}%"
 )
 
 c1, c2, c3, c4, c5, c6 = st.columns(6)
-c1.metric("Orders", f"{orders_cnt:,}", f"Night: {night_share_pct:.1f}%", delta_color="off")
-c2.metric("GMV", f"₹{gmv_total / 1e7:.2f}Cr", f"Refund: {refund_pct:.1f}%", delta_color="off", help=f"Exact GMV: Rs {gmv_total:,.2f}")
-c3.metric("AOV (₹)", f"{aov:,.2f}", aov_ctx, delta_color="off")
+c1.metric("Orders", f"{orders_cnt:,}", f"Night: {night_share_pct:.1f}%", delta_color="off", help="Delivered post-launch orders in current filter selection.")
+c2.metric("GMV", f"₹{gmv_total / 1e7:.2f} Cr", f"Refund: {refund_pct:.1f}%", delta_color="off", help=f"Gross Merchandise Value (exact: ₹{gmv_total:,.2f}).")
+c3.metric("AOV (₹)", f"₹{aov:,.2f}", aov_ctx, delta_color="off", help="Average Order Value = GMV / Orders (N = Night, D = Day).")
 c4.metric(
-    "Margin / Order",
+    "Net CM / Order",
     f"₹{cm_per_order:,.2f}",
-    "Target: ≥ ₹0 (Net)" if cm_per_order >= 0 else "Below ₹0 (Net)",
+    "Target: ≥ ₹0" if cm_per_order >= 0 else "Below ₹0",
     delta_color="normal" if cm_per_order >= 0 else "inverse",
-    help="Includes allocated Rs 2,300/store-night fixed cost when Night band is selected",
+    help="Post-store Contribution Margin per order: includes allocated ₹2,300/store-night fixed cost when Night band is selected.",
 )
-c5.metric("Night Repeat %", f"{repeat_rate:.2f}%", "≥2 night orders", delta_color="off")
-c6.metric("On-Time %", f"{on_time_pct:.2f}%", "≤ promised mins", delta_color="off")
+c5.metric("Night Repeat %", f"{repeat_rate:.2f}%", "≥ 2 night orders", delta_color="off", help="Share of night customers with 2 or more night orders.")
+c6.metric("On-Time %", f"{on_time_pct:.2f}%", "≤ promised mins", delta_color="off", help="Orders delivered at or before promised delivery minutes.")
 
 tab1, tab2, tab3, tab4 = st.tabs(
     ["Overview & Drill-Down", "12 Questions", "Experiment & Novelty", "Data Quality"]
@@ -362,6 +362,8 @@ with tab1:
     )
 
     st.dataframe(styled_city, use_container_width=True, hide_index=True)
+
+    st.caption("Table shows pre-store Contribution Margin (before ₹2,300/store-night fixed cost); top KPI shows post-store Net CM / Order.")
 
     with top_r:
         st.write("")
