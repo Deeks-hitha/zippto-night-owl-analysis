@@ -1,19 +1,22 @@
 import json
 from pathlib import Path
+import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="Zippto Night Owl Dashboard",
+    page_title="Zippto Night Owl — Executive Dashboard",
     page_icon="🌙",
     layout="wide",
 )
 
+# Consistent navy/blue analytical palette + softer sidebar filter chips
 st.markdown(
     """
     <style>
-        .block-container { padding-top: 1.35rem; padding-bottom: 2.2rem; }
+        .block-container { padding-top: 1.25rem; padding-bottom: 2.2rem; }
+        h1, h2, h3 { color: #0f172a; letter-spacing: -0.01em; }
         div[data-testid="stMetric"] {
             background-color: #ffffff;
             border: 1px solid #e2e8f0;
@@ -24,30 +27,75 @@ st.markdown(
         div[data-testid="stMetric"] label {
             color: #475569;
             font-weight: 600;
+            font-size: 0.82rem;
         }
         section[data-testid="stSidebar"] {
             border-right: 1px solid #e2e8f0;
             background-color: #f8fafc;
         }
-        .verdict-box {
+        /* Soften multiselect pills from red to calm slate-blue */
+        span[data-baseweb="tag"] {
+            background-color: #dbeafe !important;
+            color: #1e3a8a !important;
+            border: 1px solid #bfdbfe !important;
+            font-weight: 500;
+        }
+        span[data-baseweb="tag"] span[role="presentation"] {
+            color: #1e40af !important;
+        }
+        .verdict-card {
             background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%);
-            border-left: 4px solid #1d4ed8;
-            border-top: 1px solid #dbeafe;
-            border-right: 1px solid #dbeafe;
-            border-bottom: 1px solid #dbeafe;
+            border-left: 5px solid #1d4ed8;
+            border: 1px solid #dbeafe;
+            border-left-width: 5px;
             border-radius: 10px;
-            padding: 12px 16px;
-            margin: 0.4rem 0 1rem 0;
+            padding: 14px 18px;
+            margin: 0.35rem 0 1rem 0;
             color: #0f172a;
-            font-size: 0.95rem;
         }
-        .neg-card div[data-testid="stMetric"] {
-            background-color: #fef2f2;
-            border-color: #fecaca;
+        .verdict-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
         }
-        .pos-card div[data-testid="stMetric"] {
-            background-color: #f0fdf4;
-            border-color: #bbf7d0;
+        .pill-neg {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+        .pill-pos {
+            background: #dcfce7;
+            color: #166534;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+        .pill-warn {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+        .insight-box {
+            background-color: #f8fafc;
+            border-left: 4px solid #0284c7;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-top: 8px;
+            font-size: 0.9rem;
+            color: #1e293b;
+        }
+        .freshness-bar {
+            font-size: 0.82rem;
+            color: #475569;
+            margin-bottom: 0.6rem;
         }
     </style>
     """,
@@ -107,23 +155,37 @@ def load_data():
 
 df, ref, audit, stores, cost_sheet, answers, exp_summary, exp_weekly = load_data()
 
-# Header + Executive Verdict
+# Header + Data freshness strip
 st.title("Zippto Night Owl — Unit Economics & Experiment Dashboard")
-st.caption("Post-launch window: since 28 Sep 2026 00:00 IST | Cleaned delivered orders | Public GitHub & CFO Memo linked")
+max_date = df["order_date_ist"].max()
+st.markdown(
+    f'<div class="freshness-bar">'
+    f'<b>Window:</b> Post-launch (28 Sep 2026 – {max_date})  |  '
+    f'<b>Scope:</b> Cleaned delivered orders  |  '
+    f'<b>Audit:</b> 3,579 duplicates removed · 102,224 UTC→IST rows · 900 test orders excluded'
+    f'</div>',
+    unsafe_allow_html=True,
+)
+
+# Structured Executive Verdict (30-second business decision)
 st.markdown(
     """
-    <div class="verdict-box">
-        <strong>Executive Verdict:</strong> Pause blanket night free-delivery. Night orders are
-        <strong>-Rs 21.52/order</strong> vs. <strong>+Rs 97.17</strong> day (Hyderabad worst at
-        <strong>-Rs 52.14/night order</strong>). Free delivery lifted night orders/user
-        <strong>+14.85%</strong>, but margin before store cost dropped <strong>-30.96%</strong> and
-        Week 8 lift decayed to <strong>-0.03%</strong>.
+    <div class="verdict-card">
+        <strong>Executive Decision: Pause blanket night free-delivery immediately (starting with Hyderabad).</strong>
+        Night delivery lifts frequency temporarily, but low AOV and high fixed store costs erase profitability.
+        <div class="verdict-pills">
+            <span class="pill-neg">Night CM: -Rs 21.52 / order</span>
+            <span class="pill-pos">Day CM: +Rs 97.17 / order</span>
+            <span class="pill-neg">Hyderabad Night: -Rs 52.14 / order</span>
+            <span class="pill-warn">Free-Delivery Lift: +14.85% freq | -30.96% margin</span>
+            <span class="pill-neg">Week 8 Novelty Lift: -0.03%</span>
+        </div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-# Sidebar filters + Reset Filters button
+# Sidebar filters
 cities = sorted(df["city_clean"].dropna().unique().tolist())
 bands = ["Night (00-04 IST)", "Day (04-24 IST)"]
 weeks = sorted(df["week_num"].dropna().unique().tolist())
@@ -144,7 +206,10 @@ sel_groups = st.sidebar.multiselect("Experiment Group", groups, default=groups, 
 
 st.sidebar.markdown("---")
 st.sidebar.caption(
-    f"Fixed night store cost: Rs {cost_sheet['night_store_cost_per_store_per_night_inr']:,.0f} / store-night"
+    f"**Cost Inputs**\n"
+    f"- Gross margin: {cost_sheet['gross_margin_on_goods']*100:.0f}%\n"
+    f"- Packaging: Rs {cost_sheet['packaging_cost_per_order']}/order\n"
+    f"- Night store cost: Rs {cost_sheet['night_store_cost_per_store_per_night_inr']:,.0f}/store-night"
 )
 
 f_df = df[
@@ -161,10 +226,10 @@ f_ref = ref[
 ].copy()
 
 if f_df.empty:
-    st.warning("No orders match the current filter selection. Click **Reset Filters** in the sidebar.")
+    st.warning("No orders match your current filters. Click **Reset Filters** in the sidebar.")
     st.stop()
 
-# Allocate fixed night store cost (Rs 2,300 / night-enabled store / night) for selected cities & weeks
+# Allocate fixed night store cost
 night_stores = stores[stores["night_enabled"] == True]
 selected_stores = night_stores[night_stores["city"].isin(sel_cities)]
 all_dates = sorted(df["order_date_ist"].unique())
@@ -188,20 +253,24 @@ repeat_rate = (cust_counts >= 2).mean() * 100 if len(cust_counts) else 0.0
 cm_total = f_df["cm_before_store"].sum() - night_store_cost_total
 cm_per_order = cm_total / orders_cnt if orders_cnt else 0.0
 
+# Real share context for KPI cards (derived from current selection)
+night_share_pct = (f_df["is_night"].mean() * 100) if orders_cnt else 0.0
+refund_gmv = f_ref["gmv"].abs().sum()
+refund_pct = (refund_gmv / gmv_total * 100) if gmv_total else 0.0
+
 c1, c2, c3, c4, c5, c6 = st.columns(6)
-c1.metric("Orders", f"{orders_cnt:,}")
+c1.metric("Orders", f"{orders_cnt:,}", f"{night_share_pct:.1f}% night share", delta_color="off")
 c2.metric("GMV", f"₹{gmv_total / 1e7:.2f}Cr", help=f"Exact GMV: Rs {gmv_total:,.2f}")
-c3.metric("AOV (Rs)", f"{aov:,.2f}")
-
-margin_wrapper = st.container()
-with margin_wrapper:
-    cls = "neg-card" if cm_per_order < 0 else "pos-card"
-    st.markdown(f'<div class="{cls}">', unsafe_allow_html=True)
-    c4.metric("Margin / Order", f"Rs {cm_per_order:,.2f}", help="Includes allocated night store cost")
-    st.markdown("</div>", unsafe_allow_html=True)
-
-c5.metric("Night Repeat %", f"{repeat_rate:.2f}%")
-c6.metric("On-Time %", f"{on_time_pct:.2f}%")
+c3.metric("AOV (Rs)", f"{aov:,.2f}", f"Refund rate {refund_pct:.2f}%", delta_color="off")
+c4.metric(
+    "Margin / Order",
+    f"Rs {cm_per_order:,.2f}",
+    "Profitable" if cm_per_order >= 0 else "Loss-making",
+    delta_color="normal" if cm_per_order >= 0 else "inverse",
+    help="Includes allocated Rs 2,300/store-night fixed cost when Night band is selected",
+)
+c5.metric("Night Repeat %", f"{repeat_rate:.2f}%", "2+ night orders", delta_color="off")
+c6.metric("On-Time %", f"{on_time_pct:.2f}%", "vs promised mins", delta_color="off")
 
 tab1, tab2, tab3, tab4 = st.tabs(
     ["Overview & Drill-Down", "12 Questions", "Experiment & Novelty", "Data Quality"]
@@ -225,21 +294,28 @@ with tab1:
         )
         .sort_values(["city_clean", "hour_band"])
     )
+    city_tbl["cm_per_order_pre_store"] = city_tbl["cm_before_store"] / city_tbl["orders"]
 
-    st.dataframe(
-        city_tbl,
-        use_container_width=True,
-        hide_index=True,
-        column_config={
-            "city_clean": "City",
-            "hour_band": "Hour Band",
-            "orders": st.column_config.NumberColumn("Orders", format="%d"),
-            "gmv": st.column_config.NumberColumn("GMV (Rs)", format="%.2f"),
-            "aov": st.column_config.NumberColumn("AOV (Rs)", format="%.2f"),
-            "on_time_pct": st.column_config.NumberColumn("On-Time %", format="%.2f%%"),
-            "cm_before_store": st.column_config.NumberColumn("CM Before Store (Rs)", format="%.2f"),
-        },
+    def color_margin(val):
+        if val < 0:
+            return "background-color: #fee2e2; color: #991b1b; font-weight: 600;"
+        return "background-color: #dcfce7; color: #166534; font-weight: 600;"
+
+    styled_city = (
+        city_tbl.style.format(
+            {
+                "orders": "{:,.0f}",
+                "gmv": "₹{:,.0f}",
+                "aov": "₹{:,.2f}",
+                "on_time_pct": "{:.2f}%",
+                "cm_before_store": "₹{:,.0f}",
+                "cm_per_order_pre_store": "₹{:,.2f}",
+            }
+        )
+        .map(color_margin, subset=["cm_before_store", "cm_per_order_pre_store"])
     )
+
+    st.dataframe(styled_city, use_container_width=True, hide_index=True)
 
     with top_r:
         st.write("")
@@ -252,21 +328,94 @@ with tab1:
             use_container_width=True,
         )
 
+    # Visual City Comparison (Night vs Day)
+    city_chart = (
+        alt.Chart(city_tbl)
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+        .encode(
+            x=alt.X("city_clean:N", title="City", axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("cm_per_order_pre_store:Q", title="CM Before Store Cost / Order (Rs)"),
+            xOffset="hour_band:N",
+            color=alt.Color(
+                "hour_band:N",
+                title="Hour Band",
+                scale=alt.Scale(domain=["Night (00-04 IST)", "Day (04-24 IST)"], range=["#1e3a8a", "#60a5fa"]),
+            ),
+            tooltip=[
+                alt.Tooltip("city_clean:N", title="City"),
+                alt.Tooltip("hour_band:N", title="Band"),
+                alt.Tooltip("orders:Q", title="Orders", format=","),
+                alt.Tooltip("aov:Q", title="AOV (Rs)", format=",.2f"),
+                alt.Tooltip("cm_per_order_pre_store:Q", title="CM/Order (Rs)", format=",.2f"),
+            ],
+        )
+        .properties(height=260, title="City Comparison: Pre-Store Contribution Margin per Order (Night vs. Day)")
+    )
+    st.altair_chart(city_chart, use_container_width=True)
+
+    # Hourly Orders & Margin Analysis (Altair with horizontal labels, markers, tooltips, boundary line)
     st.subheader("Hourly Orders & Margin Before Store Cost")
     hourly = d_df.groupby("hour_ist", as_index=False).agg(
         orders=("order_id", "count"),
         cm_before_store=("cm_before_store", "mean"),
     )
+    peak_threshold = hourly["orders"].quantile(0.75)
+    hourly["is_peak"] = hourly["orders"] >= peak_threshold
+
     ch1, ch2 = st.columns(2)
     with ch1:
-        st.caption("Orders by Hour (IST)")
-        st.bar_chart(hourly.set_index("hour_ist")["orders"], height=280)
+        orders_bar = (
+            alt.Chart(hourly)
+            .mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
+            .encode(
+                x=alt.X("hour_ist:O", title="Hour of Day (IST)", axis=alt.Axis(labelAngle=0)),
+                y=alt.Y("orders:Q", title="Orders", axis=alt.Axis(format="~s")),
+                color=alt.condition(
+                    alt.datum.is_peak,
+                    alt.value("#1d4ed8"),
+                    alt.value("#93c5fd"),
+                ),
+                tooltip=[
+                    alt.Tooltip("hour_ist:O", title="Hour (IST)"),
+                    alt.Tooltip("orders:Q", title="Orders", format=","),
+                ],
+            )
+            .properties(height=300, title="Orders by Hour (IST) — Peak Hours Highlighted")
+        )
+        st.altair_chart(orders_bar, use_container_width=True)
+
     with ch2:
-        st.caption("Avg CM Before Store Cost by Hour (Rs)")
-        st.line_chart(hourly.set_index("hour_ist")["cm_before_store"], height=280)
+        base_line = alt.Chart(hourly).encode(
+            x=alt.X("hour_ist:O", title="Hour of Day (IST)", axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("cm_before_store:Q", title="Avg CM Before Store (Rs)"),
+            tooltip=[
+                alt.Tooltip("hour_ist:O", title="Hour (IST)"),
+                alt.Tooltip("cm_before_store:Q", title="Avg CM / Order (Rs)", format=",.2f"),
+                alt.Tooltip("orders:Q", title="Orders", format=","),
+            ],
+        )
+        margin_line = base_line.mark_line(color="#0f766e", strokeWidth=2.5) + base_line.mark_point(
+            color="#0f766e", filled=True, size=55
+        )
+        zero_rule = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(strokeDash=[4, 4], color="#dc2626").encode(y="y:Q")
+        st.altair_chart(
+            (margin_line + zero_rule).properties(
+                height=300, title="Avg Pre-Store Margin per Order by Hour (IST)"
+            ),
+            use_container_width=True,
+        )
+
+    st.markdown(
+        '<div class="insight-box">'
+        '<b>Key Insight:</b> Order volume peaks during evening hours while late-night (00:00–03:59 IST) runs at lower AOV '
+        'and must also absorb <b>Rs 2,300/store-night</b> in fixed store costs. Avoid expanding blanket free delivery until '
+        'unit economics turn positive in high-drag cities (especially <b>Hyderabad</b>).'
+        '</div>',
+        unsafe_allow_html=True,
+    )
 
     st.caption(
-        f"Refunded GMV in selection: Rs {f_ref['gmv'].abs().sum():,.2f} | "
+        f"Refunded GMV in selection: Rs {refund_gmv:,.2f} | "
         f"Allocated night store cost: Rs {night_store_cost_total:,.2f}"
     )
 
@@ -283,8 +432,29 @@ with tab2:
 with tab3:
     st.subheader("Experiment Summary (Intent-to-Treat)")
     st.dataframe(exp_summary, use_container_width=True, hide_index=True)
-    st.subheader("Weekly Night Orders / User Lift (%)")
-    st.line_chart(exp_weekly.set_index("week_since_launch")["lift_pct"], height=300)
+    st.subheader("Weekly Night Orders / User Lift (%) — Novelty Decay Check")
+    wk_base = alt.Chart(exp_weekly).encode(
+        x=alt.X("week_since_launch:O", title="Week Since Launch", axis=alt.Axis(labelAngle=0)),
+        y=alt.Y("lift_pct:Q", title="Orders / User Lift (%)"),
+        tooltip=[
+            alt.Tooltip("week_since_launch:O", title="Week"),
+            alt.Tooltip("lift_pct:Q", title="Lift (%)", format=".2f"),
+        ],
+    )
+    wk_zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(strokeDash=[4, 4], color="#dc2626").encode(y="y:Q")
+    st.altair_chart(
+        (wk_base.mark_line(color="#1d4ed8", strokeWidth=2.5) + wk_base.mark_point(color="#1d4ed8", size=70) + wk_zero).properties(
+            height=300
+        ),
+        use_container_width=True,
+    )
+    st.markdown(
+        '<div class="insight-box">'
+        '<b>Novelty Effect Confirmed:</b> Lift spiked at <b>+36.57% in Week 1</b>, faded rapidly through Weeks 2–7, '
+        'and hit <b>-0.03% by Week 8</b>—showing free delivery did not create a durable habit.'
+        '</div>',
+        unsafe_allow_html=True,
+    )
     st.download_button(
         "Download Weekly Experiment CSV",
         data=exp_weekly.to_csv(index=False).encode("utf-8"),
