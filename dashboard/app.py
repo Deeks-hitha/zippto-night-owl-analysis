@@ -469,9 +469,8 @@ with tab1:
         use_container_width=True,
     )
 
-    st.markdown('<div class="section-spacer"></div>', unsafe_allow_html=True)
+    st.markdown('<div style="height: 14px;"></div>', unsafe_allow_html=True)
 
-    # Hourly Orders & Margin Analysis
     st.subheader("Hourly Orders & Margin Before Store Cost")
     full_hours = pd.DataFrame({"hour_ist": list(range(24))})
     hourly_raw = d_df.groupby("hour_ist", as_index=False).agg(
@@ -573,7 +572,13 @@ with tab2:
         q_display,
         use_container_width=True,
         hide_index=True,
-        height=min(480, 42 + len(q_display) * 36),
+        height=min(560, 46 + len(q_display) * 44),
+        column_config={
+            "No.": st.column_config.TextColumn("No.", width="small"),
+            "Business Question": st.column_config.TextColumn("Business Question", width="medium"),
+            "Business Answer": st.column_config.TextColumn("Business Answer", width="large"),
+            "Interpretation": st.column_config.TextColumn("Interpretation", width="medium"),
+        },
     )
 
     with st.expander("Technical Details — SQL Validation Queries"):
@@ -649,6 +654,9 @@ with tab3:
     wk_df["lift_label"] = wk_df["lift_pct"].map(lambda v: f"{v:+.2f}%")
     wk_df["point_color"] = np.where(wk_df["week_since_launch"] == 8, "#dc2626", "#24478F")
 
+    wk_df["wk_dx"] = np.where(wk_df["week_since_launch"] == 8, -14, 0)
+    wk_df["wk_align"] = np.where(wk_df["week_since_launch"] == 8, "right", "center")
+
     wk_base = alt.Chart(wk_df).encode(
         x=alt.X("week_since_launch:O", title="Week Since Launch", axis=alt.Axis(labelAngle=0)),
         y=alt.Y("lift_pct:Q", title="Orders / User Lift (%)"),
@@ -663,13 +671,22 @@ with tab3:
         y=alt.Y("lift_pct:Q"),
         color=alt.Color("point_color:N", scale=None),
     )
-    wk_txt = alt.Chart(wk_df).mark_text(dy=-12, fontSize=11, fontWeight="bold", color="#0f172a").encode(
-        x=alt.X("week_since_launch:O"),
-        y=alt.Y("lift_pct:Q"),
-        text="lift_label:N",
+    wk_txt = (
+        alt.Chart(wk_df)
+        .mark_text(dy=-12, fontSize=11, fontWeight="bold", color="#0f172a")
+        .encode(
+            x=alt.X("week_since_launch:O"),
+            y=alt.Y("lift_pct:Q"),
+            text="lift_label:N",
+            dx="wk_dx:Q",
+            align="wk_align:N",
+        )
     )
     st.altair_chart(
-        (wk_base.mark_line(color="#24478F", strokeWidth=2.5) + wk_pts + wk_txt + wk_zero).properties(height=310),
+        (wk_base.mark_line(color="#24478F", strokeWidth=2.5) + wk_pts + wk_txt + wk_zero).properties(
+            height=310,
+            padding={"top": 12, "bottom": 8, "left": 8, "right": 22},
+        ),
         use_container_width=True,
     )
     st.caption("Week 8 is highlighted in red (-0.03% lift), confirming the free-delivery novelty effect faded.")
@@ -715,11 +732,17 @@ with tab4:
         hide_index=True,
     )
 
+    # Inside `with tab4:` in dashboard/app.py
     funnel_chart = (
         alt.Chart(audit_disp)
         .mark_bar(cornerRadiusEnd=4, color="#24478F")
         .encode(
-            y=alt.Y("Cleaning Step:N", sort=None, title=None),
+            y=alt.Y(
+                "Cleaning Step:N",
+                sort=None,
+                title=None,
+                axis=alt.Axis(labelLimit=260),
+            ),
             x=alt.X("Rows After:Q", title="Remaining Records", axis=alt.Axis(format=",")),
             tooltip=[
                 alt.Tooltip("Cleaning Step:N"),
@@ -728,7 +751,11 @@ with tab4:
                 alt.Tooltip("Rows Removed:Q", format=","),
             ],
         )
-        .properties(height=190, title="Record Retention Funnel Across Cleaning Steps")
+        .properties(
+            height=210,
+            padding={"top": 8, "bottom": 8, "left": 12, "right": 16},
+            title="Record Retention Funnel Across Cleaning Steps",
+        )
     )
     st.altair_chart(funnel_chart, use_container_width=True)
 
