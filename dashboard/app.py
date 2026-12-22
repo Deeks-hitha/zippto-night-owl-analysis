@@ -568,18 +568,28 @@ with tab2:
         columns={"q": "No.", "answer": "Business Answer"}
     )
 
-    st.dataframe(
-        q_display,
-        use_container_width=True,
-        hide_index=True,
-        height=min(560, 46 + len(q_display) * 44),
-        column_config={
-            "No.": st.column_config.TextColumn("No.", width="small"),
-            "Business Question": st.column_config.TextColumn("Business Question", width="medium"),
-            "Business Answer": st.column_config.TextColumn("Business Answer", width="large"),
-            "Interpretation": st.column_config.TextColumn("Interpretation", width="medium"),
-        },
-    )
+    # <-- Replace st.dataframe(q_display, ...) with this block -->
+    table_html = [
+        '<div style="overflow-x:auto; border:1px solid #e2e8f0; border-radius:10px; background:#fff;">',
+        '<table style="width:100%; border-collapse:collapse; font-size:0.9rem;">',
+        '<thead><tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0; text-align:left;">'
+        '<th style="padding:10px 12px; width:6%;">No.</th>'
+        '<th style="padding:10px 12px; width:28%;">Business Question</th>'
+        '<th style="padding:10px 12px; width:36%;">Business Answer</th>'
+        '<th style="padding:10px 12px; width:30%;">Interpretation</th>'
+        '</tr></thead><tbody>',
+    ]
+    for _, r in q_display.iterrows():
+        table_html.append(
+            '<tr style="border-bottom:1px solid #f1f5f9; vertical-align:top;">'
+            f'<td style="padding:10px 12px; white-space:nowrap;">{r["No."]}</td>'
+            f'<td style="padding:10px 12px; overflow-wrap:anywhere;">{r["Business Question"]}</td>'
+            f'<td style="padding:10px 12px; overflow-wrap:anywhere;">{r["Business Answer"]}</td>'
+            f'<td style="padding:10px 12px; overflow-wrap:anywhere;">{r["Interpretation"]}</td>'
+            '</tr>'
+        )
+    table_html.append("</tbody></table></div>")
+    st.markdown("".join(table_html), unsafe_allow_html=True)
 
     if "query" in answers.columns:
         with st.expander("Technical Details — SQL Validation Queries"):
