@@ -76,7 +76,7 @@ st.markdown(
         button[data-baseweb="tab"][aria-selected="true"] {
             color: #24478F !important;
         }
-        div[data-baseweb="tab-highlight"] {
+        div[data-testid="tab-highlight"] {
             background-color: #24478F !important;
         }
         .verdict-card {
@@ -581,8 +581,9 @@ with tab2:
         },
     )
 
-    with st.expander("Technical Details — SQL Validation Queries"):
-        st.dataframe(answers[["q", "query"]], use_container_width=True, hide_index=True)
+    if "query" in answers.columns:
+        with st.expander("Technical Details — SQL Validation Queries"):
+            st.dataframe(answers[["q", "query"]], use_container_width=True, hide_index=True)
 
     st.download_button(
         "Download 12 Questions CSV",
@@ -593,47 +594,50 @@ with tab2:
 
 with tab3:
     st.subheader("Experiment Summary (Intent-to-Treat)")
-    exp_fmt = exp_summary.copy()
-
-    def fmt_exp_row(row):
+    exp_rows = []
+    for _, row in exp_summary.iterrows():
         m = str(row["metric"])
         is_pct = "conversion" in m
         is_inr = any(k in m for k in ["gmv", "aov", "cm"])
+        fmt_vals = {}
         for col in ["free_delivery", "control", "diff", "ci95_low", "ci95_high"]:
             val = row[col]
             if pd.isna(val):
-                row[col] = "—"
+                fmt_vals[col] = "—"
             elif is_pct:
-                row[col] = f"{val * 100:.2f}%"
+                fmt_vals[col] = f"{val * 100:.2f}%"
             elif is_inr:
-                row[col] = f"₹{val:,.2f}"
+                fmt_vals[col] = f"₹{val:,.2f}"
             else:
-                row[col] = f"{val:.3f}"
+                fmt_vals[col] = f"{val:.3f}"
         p = row["p_value"]
-        row["p_value"] = f"{p:.2e}" if pd.notna(p) and p < 0.001 else (f"{p:.4f}" if pd.notna(p) else "—")
-        row["rel_lift_pct"] = f"{row['rel_lift_pct']:+.2f}%" if pd.notna(row["rel_lift_pct"]) else "—"
-        return row
+        p_str = f"{p:.2e}" if pd.notna(p) and p < 0.001 else (f"{p:.4f}" if pd.notna(p) else "—")
+        lift_str = f"{row['rel_lift_pct']:+.2f}%" if pd.notna(row["rel_lift_pct"]) else "—"
+        exp_rows.append(
+            {
+                "Metric": m,
+                "Free Delivery": fmt_vals["free_delivery"],
+                "Control": fmt_vals["control"],
+                "Difference": fmt_vals["diff"],
+                "95% CI Lower": fmt_vals["ci95_low"],
+                "95% CI Upper": fmt_vals["ci95_high"],
+                "P-value": p_str,
+                "Relative Lift (%)": lift_str,
+            }
+        )
 
-    exp_table = exp_fmt.apply(fmt_exp_row, axis=1).rename(
-        columns={
-            "metric": "Metric",
-            "free_delivery": "Free Delivery",
-            "control": "Control",
-            "diff": "Difference",
-            "ci95_low": "95% CI Lower",
-            "ci95_high": "95% CI Upper",
-            "p_value": "P-value",
-            "rel_lift_pct": "Relative Lift (%)",
-        }
-    )
-
+    exp_table = pd.DataFrame(exp_rows)
     sig_metrics = set(exp_summary.loc[exp_summary["p_value"] < 0.05, "metric"])
 
     def style_exp_rows(row):
         styles = [""] * len(row)
         if row["Metric"] in sig_metrics:
             diff_str = str(row["Difference"])
-            tone = "background-color: #FEE2E2; color: #991b1b; font-weight: 600;" if "-" in diff_str else "background-color: #DCFCE7; color: #166534; font-weight: 600;"
+            tone = (
+                "background-color: #FEE2E2; color: #991b1b; font-weight: 600;"
+                if "-" in diff_str
+                else "background-color: #DCFCE7; color: #166534; font-weight: 600;"
+            )
             for idx, col_name in enumerate(row.index):
                 if col_name in ("Difference", "Relative Lift (%)"):
                     styles[idx] = tone
@@ -654,9 +658,6 @@ with tab3:
     wk_df["lift_label"] = wk_df["lift_pct"].map(lambda v: f"{v:+.2f}%")
     wk_df["point_color"] = np.where(wk_df["week_since_launch"] == 8, "#dc2626", "#24478F")
 
-    wk_df["wk_dx"] = np.where(wk_df["week_since_launch"] == 8, -14, 0)
-    wk_df["wk_align"] = np.where(wk_df["week_since_launch"] == 8, "right", "center")
-
     wk_base = alt.Chart(wk_df).encode(
         x=alt.X("week_since_launch:O", title="Week Since Launch", axis=alt.Axis(labelAngle=0)),
         y=alt.Y("lift_pct:Q", title="Orders / User Lift (%)"),
@@ -671,19 +672,26 @@ with tab3:
         y=alt.Y("lift_pct:Q"),
         color=alt.Color("point_color:N", scale=None),
     )
-    wk_txt = (
-        alt.Chart(wk_df)
-        .mark_text(dy=-12, fontSize=11, fontWeight="bold", color="#0f172a")
+    wk_txt_main = (
+        alt.Chart(wk_df[wk_df["week_since_launch"] != 8])
+        .mark_text(dy=-12, align="center", fontSize=11, fontWeight="bold", color="#0f172a")
         .encode(
             x=alt.X("week_since_launch:O"),
             y=alt.Y("lift_pct:Q"),
             text="lift_label:N",
-            dx="wk_dx:Q",
-            align="wk_align:N",
+        )
+    )
+    wk_txt_w8 = (
+        alt.Chart(wk_df[wk_df["week_since_launch"] == 8])
+        .mark_text(dy=-12, dx=-10, align="right", fontSize=11, fontWeight="bold", color="#0f172a")
+        .encode(
+            x=alt.X("week_since_launch:O"),
+            y=alt.Y("lift_pct:Q"),
+            text="lift_label:N",
         )
     )
     st.altair_chart(
-        (wk_base.mark_line(color="#24478F", strokeWidth=2.5) + wk_pts + wk_txt + wk_zero).properties(
+        (wk_base.mark_line(color="#24478F", strokeWidth=2.5) + wk_pts + wk_txt_main + wk_txt_w8 + wk_zero).properties(
             height=310,
             padding={"top": 12, "bottom": 8, "left": 8, "right": 22},
         ),
@@ -732,7 +740,6 @@ with tab4:
         hide_index=True,
     )
 
-    # Inside `with tab4:` in dashboard/app.py
     funnel_chart = (
         alt.Chart(audit_disp)
         .mark_bar(cornerRadiusEnd=4, color="#24478F")
