@@ -427,6 +427,11 @@ with tab1:
     non_zero_orders = hourly.loc[~hourly["is_missing"], "orders"]
     peak_threshold = non_zero_orders.quantile(0.80) if len(non_zero_orders) else np.inf
     hourly["is_peak"] = (~hourly["is_missing"]) & (hourly["orders"] >= peak_threshold)
+    hourly["bar_color"] = np.where(
+        hourly["is_missing"],
+        "#e2e8f0",
+        np.where(hourly["is_peak"], "#1d4ed8", "#93c5fd"),
+    )
 
     missing_hours = hourly.loc[hourly["is_missing"], "hour_ist"].tolist()
 
@@ -438,11 +443,7 @@ with tab1:
             .encode(
                 x=alt.X("hour_ist:O", title="Hour of Day (IST)", axis=alt.Axis(labelAngle=0)),
                 y=alt.Y("orders_filled:Q", title="Orders", axis=alt.Axis(format="~s")),
-                color=alt.condition(
-                    alt.datum.is_missing,
-                    alt.value("#e2e8f0"),
-                    alt.condition(alt.datum.is_peak, alt.value("#1d4ed8"), alt.value("#93c5fd")),
-                ),
+                color=alt.Color("bar_color:N", scale=None),
                 tooltip=[
                     alt.Tooltip("hour_ist:O", title="Hour (IST)"),
                     alt.Tooltip("orders_filled:Q", title="Orders", format=","),
