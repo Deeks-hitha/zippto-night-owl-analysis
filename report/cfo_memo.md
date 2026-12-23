@@ -13,22 +13,22 @@
 ## Three Pieces of Evidence
 
 1. **Night orders are contribution-margin negative across the business—and bleed hardest in Hyderabad.**
-   - Post-launch (on or after 28 Sep 2026, 00:00 IST), **night orders average `-Rs 21.52/order`** versus **`+Rs 97.17/order` during the day** (net revenue after discounts, minus rider, packaging, and fixed night store cost of `₹2,300/store-night`).
-   - **Hyderabad** has the most negative night unit economics at **`-Rs 52.14/night order`**.
-   - Night AOV is **`Rs 475.08`** vs. **`Rs 575.30`** during the day, even though night on-time delivery is stronger (**`80.31%`** vs. **`66.58%`**).
+   - Post-launch (on or after 28 Sep 2026, 00:00 IST), **night orders average `-₹21.52/order`** versus **`+₹97.17/order` during the day** (net revenue after discounts, minus rider, packaging, and fixed night store cost of `₹2,300/store-night`).
+   - **Hyderabad** has the most negative night unit economics at **`-₹52.14/night order`**.
+   - Night AOV is **`₹475.08`** vs. **`₹575.30`** during the day, even though night on-time delivery is stronger (**`80.31%`** vs. **`66.58%`**).
 
 2. **Free delivery lifts order frequency (+14.85%), but collapses margin (-30.96%) with zero AOV lift.**
    - Randomization passes with **no SRM** (`free_delivery = 21,098`, `control = 20,902`, `chi2 = 0.9147`, `p = 0.3389`).
    - Night orders per assigned user rose from **`0.6501` (control)** to **`0.7467` (free delivery)**—a **`+14.85%` lift** (`p = 1.66e-10`).
-   - However, **contribution margin before store cost per assigned user dropped `-30.96%`** (**`Rs 27.82`** vs. **`Rs 40.30`**, diff **`-Rs 12.48/user`**, `p = 5.50e-48`).
-   - Neither **AOV** (`Rs 475.54` vs. `Rs 474.54`, `+0.21%`, `p = 0.71`) nor **conversion** (`21.53%` vs. `21.18%`, `+1.67%`, `p = 0.38`) moved meaningfully.
+   - However, **contribution margin before store cost per assigned user dropped `-30.96%`** (**`₹27.82`** vs. **`₹40.30`**, diff **`-₹12.48/user`**, `p = 5.50e-48`).
+   - Neither **AOV** (`₹475.54` vs. `₹474.54`, `+0.21%`, `p = 0.71`) nor **conversion** (`21.53%` vs. `21.18%`, `+1.67%`, `p = 0.38`) moved meaningfully.
 
 3. **The demand lift is a novelty spike, and night refund rates are more than double daytime.**
    - Weekly lift decayed steadily from **`+36.57%` in Week 1** to **`+12.05%` in Week 3**, **`+7.47%` in Week 7**, and **`-0.03%` in Week 8**—proving free delivery did not build a durable habit.
    - **Refund rate at night is `3.75%`** of GMV compared to **`1.67%` during the day**, further eroding unit economics despite higher on-time delivery.
 
 ## Key Risks & Mitigations
-- **Churn from fee reversion:** Users acquired during Week 1–2 may drop off when free delivery ends. *Mitigation:* Test a phased rollout (keep a small minimum-order threshold, e.g., `Rs 600+`, instead of a hard cutoff).
+- **Churn from fee reversion:** Users acquired during Week 1–2 may drop off when free delivery ends. *Mitigation:* Test a phased rollout (keep a small minimum-order threshold, e.g., `₹600+`, instead of a hard cutoff).
 - **Fixed store-cost drag:** Night-enabled stores incur `₹2,300/store-night` regardless of volume. *Mitigation:* Evaluate consolidating night-enabled dark stores in low-volume zones—especially Hyderabad—before exiting the window entirely.
 - **Unmeasured spillover & refund root cause:** Check whether night orders cannibalized daytime orders, and audit why night refunds are `2.2x` higher (stockouts, fraud, or handoff errors).
 
