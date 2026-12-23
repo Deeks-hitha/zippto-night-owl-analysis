@@ -13,7 +13,7 @@
 ## Three Pieces of Evidence
 
 1. **Night orders are contribution-margin negative across the business—and bleed hardest in Hyderabad.**
-   - Post-launch (on or after 28 Sep 2026, 00:00 IST), **night orders average `-Rs 21.52/order`** versus **`+Rs 97.17/order` during the day** (net revenue after discounts, minus rider, packaging, and fixed night store cost of `Rs 2,300/store-night`).
+   - Post-launch (on or after 28 Sep 2026, 00:00 IST), **night orders average `-Rs 21.52/order`** versus **`+Rs 97.17/order` during the day** (net revenue after discounts, minus rider, packaging, and fixed night store cost of `₹2,300/store-night`).
    - **Hyderabad** has the most negative night unit economics at **`-Rs 52.14/night order`**.
    - Night AOV is **`Rs 475.08`** vs. **`Rs 575.30`** during the day, even though night on-time delivery is stronger (**`80.31%`** vs. **`66.58%`**).
 
@@ -29,7 +29,7 @@
 
 ## Key Risks & Mitigations
 - **Churn from fee reversion:** Users acquired during Week 1–2 may drop off when free delivery ends. *Mitigation:* Test a phased rollout (keep a small minimum-order threshold, e.g., `Rs 600+`, instead of a hard cutoff).
-- **Fixed store-cost drag:** Night-enabled stores incur `Rs 2,300/store-night` regardless of volume. *Mitigation:* Evaluate consolidating night-enabled dark stores in low-volume zones—especially Hyderabad—before exiting the window entirely.
+- **Fixed store-cost drag:** Night-enabled stores incur `₹2,300/store-night` regardless of volume. *Mitigation:* Evaluate consolidating night-enabled dark stores in low-volume zones—especially Hyderabad—before exiting the window entirely.
 - **Unmeasured spillover & refund root cause:** Check whether night orders cannibalized daytime orders, and audit why night refunds are `2.2x` higher (stockouts, fraud, or handoff errors).
 
 ---
@@ -39,7 +39,7 @@
 - **Where AI helped:** Scaffolding the Python pipeline (`clean_and_audit.py`, `analysis_q1_to_q12.py`, `experiment_analysis.py`), drafting the Streamlit dashboard (`dashboard/app.py`), and structuring the CFO memo narrative.
 - **How I verified every output:**
   - Cross-checked raw vs. cleaned counts (`316,981` delivered orders, `3,579` duplicates removed, `102,224` raw UTC rows converted to IST).
-  - Verified the exact margin formula against `cost_sheet.json` (`0.22 * (GMV - discount) + delivery_fee - rider - packaging`) plus fixed night store costs (`Rs 2,300/store-night`).
+  - Verified the exact margin formula against `cost_sheet.json` (`0.22 * (GMV - discount) + delivery_fee - rider - packaging`) plus fixed night store costs (`₹2,300/store-night`).
   - Checked Intent-to-Treat (ITT) denominators (`21,098` vs. `20,902`), SRM p-value (`0.3389`), 95% confidence intervals, and weekly lift decay in `outputs/experiment_summary.csv` and `outputs/experiment_weekly.csv`.
 - **One place AI / naive logic was wrong (caught & fixed):**
   - On the initial cleaning pass, treating `created_at` timestamps as IST without isolating mixed **UTC rows** (`legacy_pos` / `%Z`, `102,224` raw rows) would have shifted orders across the **00:00–04:00 IST midnight boundary** and corrupted Q3, Q6, and Q12. Likewise, refund rows had to be separated *before* deduplicating non-refund orders so legitimate refunds weren't dropped or miscounted.
