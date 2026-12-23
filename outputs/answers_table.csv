@@ -9,5 +9,5 @@ q,answer,query
 8,85.72%,AVG((night_orders>=2)::int)*100 FROM night_customers
 9,"Night 3.75%, Day 1.67%",refund_gmv / order_gmv * 100 GROUP BY is_night
 10,"3,579",exact_dups + order_id_dups (non-refund)
-11,"102,224",COUNT(*) WHERE source_system='legacy_pos' OR created_at LIKE '%Z'
+11,"Free 0.747, Ctrl 0.650, Lift +14.85%",COUNT(*) WHERE source_system='legacy_pos' OR created_at LIKE '%Z'
 12,"Free 0.7467, Ctrl 0.6501, Lift 14.85%",night_orders / assigned_users BY experiment_group
