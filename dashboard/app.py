@@ -161,8 +161,8 @@ QUESTION_LABELS = {
     8: "What is the night repeat order rate?",
     9: "How do night vs. day refund rates compare?",
     10: "How many duplicate records were removed?",
-    11: "What is the free-delivery frequency lift?",
-    12: "Does Week 8 show durable novelty lift?",
+    11: "How many raw rows have timestamps in UTC?",
+    12: "Experiment: night orders per assigned user in the free-delivery and control groups since launch, and the % lift.",
 }
 
 QUESTION_NOTES = {
@@ -176,8 +176,8 @@ QUESTION_NOTES = {
     8: "Customers with 2+ night orders in the window.",
     9: "Higher refund drag compounds night losses.",
     10: "Exact and order-level non-refund duplicates dropped.",
-    11: "Intent-to-treat lift in night orders per user.",
-    12: "Lift decays near zero by Week 8.",
+    11: "Raw rows with UTC timestamps requiring IST conversion.",
+    12: "Free 0.7467 vs Control 0.6501 (+14.85% lift); Week 8 decays to -0.03%.",
 }
 
 
